@@ -106,6 +106,11 @@ function smoothProfile(points: [number, number][], stepsPerSegment = 6): [number
   return out;
 }
 
+/** The smoothed wall of a vessel from rim to foot, as [y, half-width] pairs in drawing units. */
+export function vesselProfile(shape: VesselShape): [number, number][] {
+  return smoothProfile(PROFILES[shape]);
+}
+
 const outlineCache = new Map<VesselShape, Point[]>();
 
 /** Closed outline polygon of the vessel, clockwise from the top-left of the rim. */

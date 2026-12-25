@@ -38,6 +38,19 @@ const TIERS = [
 
 const SHELF_SCALE = 0.4;
 
+/** What browsers call a renderer that draws on the processor because there is no graphics chip to use. */
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+/**
+ * Without a graphics chip the courtyard draws a couple of frames a second and keeps the processor busy
+ * doing it, which slows the whole app down. Those devices are better served by the drawn courtyard.
+ */
+function drawsInSoftware(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = (info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER);
+  return SOFTWARE_RENDERER.test(String(name ?? ""));
+}
+
 export function createHomeScene(
   canvas: HTMLCanvasElement,
   input: SceneInput,
@@ -48,6 +61,11 @@ export function createHomeScene(
   const mood = MOODS[input.period];
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  if (drawsInSoftware(renderer.getContext())) {
+    renderer.forceContextLoss();
+    renderer.dispose();
+    throw new Error("WebGL is only available in software here");
+  }
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = mood.exposure;
   renderer.shadowMap.enabled = true;
